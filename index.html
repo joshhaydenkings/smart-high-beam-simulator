@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smart High Beam Simulator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="sim-panel" aria-label="Driving simulator">
+        <header class="topbar">
+          <div>
+            <h1>Smart High Beam Controller</h1>
+            <p>Camera-based high beam assist simulator with instant vehicle detection, fail-safe dimming, road geometry, weather, and sensor confidence.</p>
+          </div>
+          <div class="status-strip" aria-label="Controller status">
+            <span id="beamState" class="status-pill high">High beam</span>
+            <span id="reasonState" class="reason">Road clear</span>
+          </div>
+        </header>
+
+        <div class="canvas-wrap">
+          <canvas id="scene" width="1280" height="720" aria-label="Simulator scene"></canvas>
+          <div class="hud">
+            <div><span>Speed</span><strong id="hudSpeed">72 km/h</strong></div>
+            <div><span>Ambient</span><strong id="hudAmbient">12 lux</strong></div>
+            <div><span>Visibility</span><strong id="hudVisibility">100%</strong></div>
+            <div><span>Decision</span><strong id="hudDecision">0.0 s</strong></div>
+          </div>
+        </div>
+
+        <section class="telemetry" aria-label="Telemetry">
+          <div>
+            <span class="label">Beam output</span>
+            <meter id="beamMeter" min="0" max="100" value="100"></meter>
+          </div>
+          <div>
+            <span class="label">Glare risk</span>
+            <meter id="glareMeter" min="0" max="100" value="0"></meter>
+          </div>
+          <div>
+            <span class="label">Confidence</span>
+            <meter id="confidenceMeter" min="0" max="100" value="95"></meter>
+          </div>
+        </section>
+
+        <section class="diagnostics" aria-label="Detection diagnostics">
+          <div><span>Nearest vehicle</span><strong id="nearestVehicle">None</strong></div>
+          <div><span>Camera state</span><strong id="cameraState">Nominal</strong></div>
+          <div><span>Reaction</span><strong id="reactionState">0 ms</strong></div>
+          <div><span>Fail safe</span><strong id="failsafeState">Ready</strong></div>
+        </section>
+      </section>
+
+      <aside class="controls" aria-label="Simulator controls">
+        <section class="control-group">
+          <div class="group-title">
+            <h2>Run</h2>
+            <button id="playPause" class="icon-button" title="Pause or resume simulation" aria-label="Pause or resume simulation">||</button>
+            <button id="reset" class="icon-button" title="Reset scenario" aria-label="Reset scenario">R</button>
+          </div>
+          <label>
+            Scenario
+            <select id="scenarioSelect">
+              <option value="rural">Rural clear road</option>
+              <option value="oncoming">Oncoming traffic</option>
+              <option value="follow">Following vehicle</option>
+              <option value="urban">Lit urban street</option>
+              <option value="fog">Fog and rain</option>
+              <option value="curve">Blind curve</option>
+              <option value="crest">Hill crest</option>
+              <option value="pedestrian">Pedestrian crossing</option>
+              <option value="sensorFault">Dirty camera fault</option>
+            </select>
+          </label>
+          <div class="segmented" role="group" aria-label="Controller mode">
+            <button class="active" data-mode="auto">Auto</button>
+            <button data-mode="manualHigh">High</button>
+            <button data-mode="manualLow">Low</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2>Road</h2>
+          <label>Speed <output id="speedOut">72</output> km/h <input id="speed" type="range" min="0" max="130" value="72" /></label>
+          <label>Ambient light <output id="ambientOut">12</output> lux <input id="ambient" type="range" min="0" max="120" value="12" /></label>
+          <label>Curve severity <output id="curveOut">0</output>% <input id="curve" type="range" min="0" max="100" value="0" /></label>
+          <label>Hill crest <output id="hillOut">0</output>% <input id="hill" type="range" min="0" max="100" value="0" /></label>
+        </section>
+
+        <section class="control-group">
+          <h2>Environment</h2>
+          <label>Rain <output id="rainOut">0</output>% <input id="rain" type="range" min="0" max="100" value="0" /></label>
+          <label>Fog <output id="fogOut">0</output>% <input id="fog" type="range" min="0" max="100" value="0" /></label>
+          <label>Camera dirt <output id="dirtOut">0</output>% <input id="dirt" type="range" min="0" max="100" value="0" /></label>
+          <label class="check"><input id="autoWipers" type="checkbox" checked /> Wiper signal available</label>
+        </section>
+
+        <section class="control-group">
+          <h2>Objects</h2>
+          <label>Oncoming cars <output id="oncomingOut">0</output> <input id="oncoming" type="range" min="0" max="6" value="0" /></label>
+          <label>Lead cars <output id="leadOut">0</output> <input id="lead" type="range" min="0" max="5" value="0" /></label>
+          <label>Pedestrians <output id="pedOut">0</output> <input id="pedestrians" type="range" min="0" max="4" value="0" /></label>
+          <label>Streetlights <output id="lightsOut">0</output>% <input id="streetlights" type="range" min="0" max="100" value="0" /></label>
+        </section>
+
+        <section class="control-group">
+          <h2>Controller tuning</h2>
+          <label>Low-beam hold <output id="holdOut">1.2</output>s <input id="hold" type="range" min="0" max="4" value="1.2" step="0.1" /></label>
+          <label>Detection range <output id="rangeOut">520</output>m <input id="range" type="range" min="120" max="800" value="520" /></label>
+          <label>Glare sensitivity <output id="sensitivityOut">65</output>% <input id="sensitivity" type="range" min="0" max="100" value="65" /></label>
+        </section>
+
+        <section class="control-group log-panel">
+          <div class="group-title">
+            <h2>Event log</h2>
+            <button id="clearLog" class="mini-button">Clear</button>
+          </div>
+          <ol id="eventLog" aria-live="polite"></ol>
+        </section>
+      </aside>
+    </main>
+    <script src="./simulator.js"></script>
+  </body>
+</html>
